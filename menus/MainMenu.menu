@@ -1,0 +1,72 @@
+[menu]
+prefix          = "MM_"
+color           = "DK_GRAY"
+text_color      = "WHITE"
+highlight_color = "YELLOW"
+disabled_color  = "Black"
+highlight_pad   = 5
+active_key      = "A"
+touch           = true
+selected        = "MAZE"
+
+#top screen stuff
+
+#title
+[[item]]
+kind            = "text"
+name            = "TITLE"
+text            = "Maze Maker"
+screen          = "top"
+depth           = "INSET"
+x               = 200
+y               = 60
+scale           = 2
+text_color           = "BLACK"
+
+
+#my name
+[[item]]
+kind            = "text"
+name            = "BYLINE"
+text            = "By Finnegan McDevitt"
+screen          = "top"
+depth           = "INSET"
+x               = 200
+y               = 228
+scale           = 1
+text_color           = "BLACK"
+
+#slot info line
+#the text here is a placeholder, and is changed in code later
+[[item]]
+kind            = "text"
+name            = "SLOT"
+screen          = "top"
+depth           = "BASE"
+x               = 200
+y               = 110
+scale           = 0.6
+text_color           "BLACK"
+
+
+
+#Bottom Screen Buttons
+
+#the 4 bottom screen buttons, arranged in a grid
+kind            = "grid"
+name            = "BTNS"
+screen          = "bottom"
+rows            = 4
+cols            = 1
+x0              = 40
+y0              = 15
+cell_w          = 240
+cell_h          = 30
+gap_y           = 30
+names           = ["MAZE", "MAKER", "SAVE", "QUIT"]
+labels          = ["Start Maze", "Start Maker", "Save Menu", "Quit Game"]
+on_click        = "on_menu_button"
+edge_up         = "wrap"
+edge_down       = "wrap"
+edge_left       = "stop"
+edge_right      = "stop"
