@@ -4,8 +4,6 @@
 
 typedef struct MenuButton MenuButton;
 
-void* buttonPressed(MenuButton* self);
-
 void MainMenu_Init(GameContext* ctx);
 
 /*

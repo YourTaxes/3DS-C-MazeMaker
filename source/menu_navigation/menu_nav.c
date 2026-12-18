@@ -42,6 +42,7 @@ struct MenuNav {
     u32 activeKey; //the key mask that will register a click
     int count; //the amount of buttons
     int selected; //the index of the currently selected button
+    int last_controller_selected; //the index of the button that was last selected when using buttons
     bool touch; //true if this menu will register touchscreen input
     //one menubuttonflags per button, or'd on top of the table's static flags
     //which is what menu_nav_set_enabled writes.
@@ -151,6 +152,7 @@ MenuNav* menu_nav_init(const MenuConfig* cfg){
     menu->disabledColor = cfg->disabledColor;
     menu->standardColor = cfg->standard_color;
     menu->selected = 0;
+    menu->last_controller_selected = 0;
     memset(menu->live, MENU_BTN_NORMAL, (size_t)cfg->count); //nothing disabled to start
 
     //select the initial button
@@ -185,18 +187,29 @@ MenuEvent menu_nav_logic(MenuNav* menu, const FrameInput* in){
         keys = keys & ~(u32)(KEY_UP | KEY_DOWN);
     }
 
+
     //step the cursor in each direction if it is pressed
     int curBtn = menu->selected;
     for (int dir = 0; dir < MENU_DIR_COUNT; dir++){
         if (keys & DIR_KEYS[dir]){
+            
+            //if the current selected button is not a button that the cursor can move to, then it moves to the last recorded place it could be.
+            if (menu->buttons[curBtn].flags & MENU_BTN_NO_CURSOR){
+                curBtn = menu->last_controller_selected;
+            }
+
             curBtn = step(menu, curBtn, (MenuDir)dir);
+
+            //update the last controller selected
+            menu->last_controller_selected = curBtn;
         }
     }
 
 
+
     //handle tapping on the touchscreen 
     bool tapped = false; //a tap landed on a button, so the highlight moves to it.
-    bool tapClicks = false; //the that button lets a tap activate it as well
+    bool tapClicks = false; //indicates that the button lets a tap activate it
     if (menu->touch && (in->kDown & KEY_TOUCH)){
         for (int i = 0; i < menu->count; i++){
             if (!touch_ok(menu, i)){
@@ -279,10 +292,10 @@ void menu_nav_set_flags(MenuNav* menu, int index, u8 flags){
 void menu_nav_set_enabled(MenuNav* menu, int index, bool on, bool changeColor){
     if (on){
         menu->live[index] &= (u8)~MENU_BTN_DISABLED;
-        menu->rects->Color = changeColor ? menu->standardColor : menu->rects->Color;
+        menu->rects[index].Color = changeColor ? menu->standardColor : menu->rects->Color;
     } else {
         menu->live[index] |= (u8)MENU_BTN_DISABLED;
-        menu->rects->Color = changeColor ? menu->disabledColor : menu->rects->Color;
+        menu->rects[index].Color = changeColor ? menu->disabledColor : menu->rects->Color;
     }
 }
 
