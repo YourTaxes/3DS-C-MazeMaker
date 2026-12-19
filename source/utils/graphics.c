@@ -83,21 +83,25 @@ void SetDepthLayer(float eyeOffset, float depthFactor){
     C2D_ViewTranslate(eyeOffset * depthFactor, 0.0f);
 }
 
-void DrawRect(const Rect* rect){
+inline void DrawRect(const Rect* rect){
     C2D_DrawRectSolid(rect->x, rect->y, rect->z, rect->width, rect->height, rect->Color);
 }
 
-bool Rect_Contains(const Rect* rect, int px, int py){
+inline bool Rect_Contains(const Rect* rect, int px, int py){
     return px >= rect->x && px < rect->x + rect->width
         && py >= rect->y && py < rect->y + rect->height;
 }
 
-bool Rect_Tapped(const Rect* rect, const FrameInput* in){
+inline bool Rect_Tapped(const Rect* rect, const FrameInput* in){
     //libctru sets KEY_TOUCH in the key bitmask while the screen is touched,
     //so kDown & KEY_TOUCH is "the touch began this frame"
     return (in->kDown & KEY_TOUCH) && Rect_Contains(rect, in->touch.px, in->touch.py);
 }
 
+inline bool Rect_Dragged(const Rect* rect, const FrameInput* in){
+    //the exact same as Rect Tapped, but with dragging
+    return (in->kHeld & KEY_TOUCH) && Rect_Contains(rect, in->touch.px, in->touch.py);
+}
 
 void MakeText(const char* str, C2D_Text* result, C2D_TextBuf buf)
 {
@@ -124,7 +128,7 @@ void DrawTextCentered(const C2D_Text* text, float centerX, float centerY, float 
     C2D_DrawText(text, C2D_WithColor | C2D_AlignCenter, centerX, drawY, z, scaleX, scaleY, color);
 }
 
-void DrawTextInRect(const C2D_Text* text, const Rect* rect, float scale, u32 color){
+inline void DrawTextInRect(const C2D_Text* text, const Rect* rect, float scale, u32 color){
     //use the same z as the rect
     DrawTextCentered(text, rect->x + rect->width / 2.0f, rect->y + rect->height / 2.0f,
                      rect->z, scale, scale, color);

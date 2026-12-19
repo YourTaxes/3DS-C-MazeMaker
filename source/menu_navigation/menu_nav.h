@@ -81,6 +81,8 @@ typedef enum {
     MENU_BTN_NO_TOUCH = 1 << 1, 
     //makes tapping the button not immedietly click it, only move the cursor to it
     MENU_BTN_NO_TAP_CLICK = 1 << 2,
+    //if the button is dragged onto, not tapped, then act like it was tapped directly
+    MENU_BTN_DRAGGABLE = 1 << 3,
     //literallly makes the button unusable, but someone may want it so why not
     MENU_BTN_DISABLED = MENU_BTN_NO_CURSOR | MENU_BTN_NO_TOUCH,
 } MenuButtonFlags;

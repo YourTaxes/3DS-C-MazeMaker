@@ -117,7 +117,7 @@ static MenuEvent on_menu_button(int index, void* user){
         case SAVE:
             return menu_state(STATE_SAVE_SELECT);
         case QUIT:
-        return menu_state(STATE_QUIT);
+            return menu_state(STATE_QUIT);
     }
     return menu_handled();
 }

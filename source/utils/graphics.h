@@ -102,6 +102,12 @@ bool Rect_Contains(const Rect* rect, int px, int py);
 */
 bool Rect_Tapped(const Rect* rect, const FrameInput* in);
 
+/*
+* returns true every frame the stylus is in a rect
+*/
+bool Rect_Dragged(const Rect* rect, const FrameInput* in);
+
+
 
 /*
 * Parses str into result, storing its glyphs in buf. A state owns one buf

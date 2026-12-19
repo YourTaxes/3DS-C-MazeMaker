@@ -210,7 +210,7 @@ MenuEvent menu_nav_logic(MenuNav* menu, const FrameInput* in){
     //handle tapping on the touchscreen 
     bool tapped = false; //a tap landed on a button, so the highlight moves to it.
     bool tapClicks = false; //indicates that the button lets a tap activate it
-    if (menu->touch && (in->kDown & KEY_TOUCH)){
+    if (menu->touch && (in->kHeld & KEY_TOUCH)){
         for (int i = 0; i < menu->count; i++){
             if (!touch_ok(menu, i)){
                 //check if the button is able to be touched.
@@ -222,6 +222,12 @@ MenuEvent menu_nav_logic(MenuNav* menu, const FrameInput* in){
                 //record if the current button actually activates it's click callback
                 //if it is tapped
                 tapClicks = !(menu->buttons[i].flags & MENU_BTN_NO_TAP_CLICK);
+                break;
+            }
+            if (Rect_Dragged(&menu->rects[i], in)){
+                curBtn = i;
+                tapped = true;
+                tapClicks = false;
                 break;
             }
         }

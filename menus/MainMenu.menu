@@ -3,7 +3,7 @@ prefix          = "MM_"
 color           = "DK_GRAY"
 text_color      = "WHITE"
 highlight_color = "YELLOW"
-disabled_color  = "Black"
+disabled_color  = "BLACK"
 highlight_pad   = 5
 active_key      = "A"
 touch           = true
@@ -38,6 +38,7 @@ text_color           = "BLACK"
 
 #slot info line
 #the text here is a placeholder, and is changed in code later
+#so no text field is given
 [[item]]
 kind            = "text"
 name            = "SLOT"
