@@ -53,17 +53,17 @@ struct MenuNav {
 //static helpers
 
 //a button's effective flags: what the table says, plus what has been set at runtime
-static u8 button_flags(const MenuNav* menu, int i){
+static inline u8 button_flags(const MenuNav* menu, int i){
     return (u8)(menu->buttons[i].flags | menu->live[i]);
 }
 
 //returns if the button can be selected by the cursor
-static bool cursor_ok(const MenuNav* menu, int i){
+static inline bool cursor_ok(const MenuNav* menu, int i){
     return !(button_flags(menu, i) & MENU_BTN_NO_CURSOR);
 }
 
 //returns if the button can be selected by touching
-static bool touch_ok(const MenuNav* menu, int i){
+static inline bool touch_ok(const MenuNav* menu, int i){
     return !(button_flags(menu, i) & MENU_BTN_NO_TOUCH);
 }
 
@@ -268,24 +268,18 @@ int menu_nav_selected(const MenuNav* menu){
 }
 
 
-void menu_nav_select(MenuNav* menu, int index){
+inline void menu_nav_select(MenuNav* menu, int index){
     if (menu == NULL || index < 0 || index >= menu->count){
         return;
     }
     select_index(menu, index);
 }
 
-u8 menu_nav_get_flags(MenuNav* menu, int index){
+inline u8 menu_nav_get_flags(MenuNav* menu, int index){
     if (menu == NULL || index < 0 || index >= menu->count){
         return 0;
     }
     return button_flags(menu, index);
-}
-
-void menu_nav_set_flags(MenuNav* menu, int index, u8 flags){
-    if (menu == NULL || index < 0 || index >= menu->count){
-        return;
-    }
 }
     
     

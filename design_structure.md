@@ -8,7 +8,10 @@
 * source/menu_navigation/ - all of the logic for the buttons in the menus.
 * source/game_logic/ - all of the special logic for the act of actually playing the maze game.
 * the Makefile lists every one of these folders in SOURCES and source/ in INCLUDES. 
-* important, cant't make files that have the same name.
+
+* also to be included, the menus. all ui menus will be data driven, rather than hardcoded, because I realised I do not have it in me to make a 220 button grid by hand.
+* the menu files will use the toml format, and be parsed and turned into actual code by a python script I write.
+
 
 ## source/main.c
 This file holds only the main loop. it chooses what state's files to run based on if the state variable
@@ -74,7 +77,7 @@ each one is named for what it holds. the arrows only point one way: debug <- inp
 
 * utils/popup.h/c - Reusable instance of the are you sure popup. used in level select before destructive actions. planned to be used in the same way later in the maker.
 
-* menu_navigation/menu_nav.h/c - the (far too object oriented) system for determining player input in relation to the menus. supports touchscreen and keys in tandem, callbacks for what to do when buttons are interacted with, a draggable mode where the highlight follows a held stylus, and handing context to a neighbouring menu through the MENU_EXIT_* link sentinels. a menu with no neighbours linked behaves exactly as it always did, so one menu on a screen needs none of that.
+* menu_navigation/menu_nav.h/c - the system for determining player input in relation to the menus. supports touchscreen and keys in tandem, callbacks for what to do when buttons are interacted with, a draggable mode where the highlight follows a held stylus.
 
 * menu_navigation/menu_group.h/c - several menus on one screen, with exactly one holding keyboard context and touch routed to whichever one the stylus landed in. it owns the menus it builds, so "every menu has to exist before linking" cannot be gotten wrong. one group at a time. a single menu does not need this.
 
@@ -260,93 +263,30 @@ this file will load the currently selected save slot, and allow for switching to
 
 
 ## Menu Navigation
-the multi menu update is IMPLEMENTED. menu_nav now supports several menus on one screen,
-and menu_group is the thing a state talks to when it has more than one.
+* the menu system is quite robust, with each scene containing one menu graph that holds every element that can be interacted with on that scene.
 
-* MENU_NONE is now a legal value for `selected`, meaning "this menu does not have context".
-  a menu in that state ignores the keys entirely, still reads the touchscreen, and draws
-  nothing. that one change is what makes everything else possible, and it is why
-  select_index is the only place `selected` is ever written.
+* each element (as of right now the elements are buttons) can (possibly, get into it later) be tapped to be interacted with, or have the cursor moved to them and clicked.
 
-* exiting a menu with the keys: the MENU_EXIT_LEFT / RIGHT / UP / DOWN sentinels go in a
-  MenuDef's link slots, the same place a button index goes. the SENTINEL names the
-  neighbour to hand off to, not the slot it sits in, so `.left = MENU_EXIT_UP` legally
-  means "a left press hands context to the menu above me".
-    * they are derived from MenuDir (`MENU_NONE - 1 - dir`), NOT the -2/-3/-4/-5 order the
-      old plan listed, so sentinel <-> direction is arithmetic instead of another table
-      that has to agree with DIR_KEYS and link[]. pinned with a _Static_assert like the rest.
-    * step() hands a sentinel straight back to the caller rather than following it, because
-      cursor_ok would index buttons[-4]. menu_nav_logic then BREAKS out of the direction
-      loop, because a second pass would feed that sentinel into step() as `from`. that break
-      is the whole crash, and it is the one line to not lose.
+* each button has a set of flags indicating if they can be tapped or navigated to.
 
-* the handoff releases context BEFORE asking the neighbour, and restores it if the
-  neighbour refuses, so a refused exit moves nothing at all and a degenerate self link is
-  harmless. a refusal happens when there is no neighbour that way, when the neighbour's
-  enter[side] is MENU_NONE (that side is sealed), or when its entry button is disabled and
-  one step onwards fails. one hop only, always, or two menus pointing at each other bounce
-  context forever.
+* when the screen is tapped, all the buttons are looped through. if they cannot be tapped, then they are skipped. if they can, then the code checks if the tap location is within their button bounds. if it is, it calls the callback for highliting and then clicking.
 
-* the menu owns the handoff, not the group, and it reports it as MENU_EV_EXIT with
-  MenuEvent.menu set to whoever holds context now. that is deliberate: menu_nav_link is
-  public, so two menus can be linked with no group at all, and if the group owned the
-  handoff then linking would silently do nothing without one. the group only watches for
-  MENU_EV_EXIT to keep its own index in step.
+* when a button is navigated to and not tapped, then the callback function for that button being highlighted is called.
+* if the button is selected through navigation, then the callback for clicking the button is called
 
-* enter[MENU_DIR_COUNT] on the config is button INDEXES, not the MenuDef pointers the old
-  plan called for. a pointer cannot be turned back into an index without arithmetic on the
-  table base, and the index is what pairs a button with rects[i] and what every callback is
-  handed, so a pointer would break the one thing the whole file is built on.
+* each button is linked to a rectangle struct and an index, which is used to reference the button in the array of buttons. the buttons each have a held int value for what the buttons up, down, left and right are, and they are used for the navigation.
 
-* `draggable` on the config swaps kDown for kHeld in the hit test, so the highlight follows
-  a held stylus. on_click still fires ONLY on the frame the stylus went down, because
-  otherwise a held stylus fires the button once per frame, which in MainMenu shaped code is
-  a state change per frame. on_highlight is already contractually idempotent, so that is
-  the per frame hook for anything tracking a drag.
+* there is always one menu per screen
 
-* menu_nav_hit_test is public and is the ONE hit test. menu_nav_logic uses it and so does
-  the group, so the two can never drift apart about which menu owns a tap. if they did, a
-  tap would be lost AND context would move to a menu the user did not hit. Rect_Tapped is
-  not used here because it hardcodes kDown, which draggable needs to override.
+### Menu files
 
-* MenuConfig is now ZERO INITIALIZED by the caller (`MenuConfig cfg = {0};`) instead of
-  "all fields required". it grows over time, and both consumers were filling it field by
-  field from an uninitialized local, so adding `draggable` to it would have read whatever
-  was on the stack. a zeroed config enters on button 0 from every side, which is a fine
-  default, and MENU_NONE is how a side gets sealed.
+* When I started on the Maker screen, I realised I was in a bit over my head, because I really did not feel like hardcoding a 220 button grid. So, I am working on a code generation solution that is similar somewhat to .css, which allows me to make a .menu file for each state, and then a python script that will be called in the makefile which will create a .h file for that menu, and static data file
+  * the header file will only include #defines and enums and structs, and will have nothing that takes up any memory. 
+  * the data file will be a single long array of data, which will be interpreted correctly by getting it's layout data from the .h file's defines. it is loaded into memory when the state loads, and freed when the state ends. 
+  * the file also contains all the data about text, and should contain the information about images as well
+  
+* Better documentation on how the .menu files will work will come after I finish them
 
-### menu_navigation/menu_group.h/c
-the handler for several menus on one screen, and the thing a state with more than one menu
-actually calls. one group at a time; a second menu_group_init fails and logs rather than
-replacing the first, because the caller is still holding that handle (unlike popup_init).
-
-* the group OWNS its menus. it takes an array of MenuConfigs and a MenuLink table, builds
-  every menu, wires them, and frees them. that is the point: linking needs every menu to
-  exist first, and if the group does the building then that ordering cannot be gotten wrong.
-  a state must not free a grouped menu itself.
-* MenuLink is the same union trick as MenuDef, for the same reason, with the same assert:
-  the table is written with .left/.right/.up/.down and read as side[MenuDir].
-* one frame: a touch that BEGINS this frame moves context to the menu it landed in, then
-  only the context menu runs its logic, which handles that same touch normally. so there is
-  one highlight, one set of callbacks, and no second touch code path.
-    * routing is gated on kDown and never kHeld, even for draggable menus, so a drag that
-      slides off a draggable menu's edge keeps the gesture on the menu it started on.
-    * a tap has no direction, so there is no enter{side} for it. the tapped menu has no
-      selection, and its own logic lands the cursor on the button the stylus actually hit,
-      which beats any guess enter[] could make.
-    * menus are scanned in array order and the first hit wins, so menus should not overlap,
-      and where they do, array order is the priority order.
-* menu_group_focus is the escape hatch for a state that wants to drive focus itself.
-
-### still to do
-* a test state with three menus (one top screen keyboard only, one plain list, one
-  draggable) to exercise the handoff, the refusals, and the drag firing rule.
-* restoring the previous selection on re entry, as a MENU_ENTER_LAST sentinel plus an
-  int lastSelected updated in select_index. the old plan called this `last_used`; it was
-  dropped because the group tracks context and the menus do not need to. purely additive.
-* note that live[] flags are OR'd on top of the table's, so a runtime flag can only ever
-  ADD a restriction: set_enabled(.., true, ..) cannot re-enable a button the static MenuDef
-  table disabled.
 
 
 

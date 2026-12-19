@@ -192,9 +192,6 @@ void menu_nav_select(MenuNav* menu, int index);
 //get the flags, so that they can be edited and then set back.
 u8 menu_nav_get_flags(MenuNav* menu, int index);
 
-//allows disabling buttons at runtime
-void menu_nav_set_flags(MenuNav* menu, int index, u8 flags); 
-
 //runtime disable, both input paths, used for greying out a button and disabling it
 //the color changing can be disabled to not mess with a state having different settings.
 void menu_nav_set_enabled(MenuNav* menu, int index, bool on, bool changeColor); 

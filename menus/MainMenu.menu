@@ -21,7 +21,7 @@ depth           = "INSET"
 x               = 200
 y               = 60
 scale           = 2
-text_color           = "BLACK"
+text_color      = "BLACK"
 
 
 #my name
@@ -46,13 +46,14 @@ depth           = "BASE"
 x               = 200
 y               = 110
 scale           = 0.6
-text_color           "BLACK"
+text_color      = "BLACK"
 
 
 
 #Bottom Screen Buttons
 
 #the 4 bottom screen buttons, arranged in a grid
+[[item]]
 kind            = "grid"
 name            = "BTNS"
 screen          = "bottom"
@@ -64,7 +65,7 @@ cell_w          = 240
 cell_h          = 30
 gap_y           = 30
 names           = ["MAZE", "MAKER", "SAVE", "QUIT"]
-labels          = ["Start Maze", "Start Maker", "Save Menu", "Quit Game"]
+text            = ["Start Maze", "Start Maker", "Save Menu", "Quit Game"]
 on_click        = "on_menu_button"
 edge_up         = "wrap"
 edge_down       = "wrap"
