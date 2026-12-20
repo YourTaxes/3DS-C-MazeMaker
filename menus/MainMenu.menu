@@ -55,8 +55,8 @@ kind            = "text"
 name            = "LEVEL_NAME"
 screen          = "top"
 depth           = "BASE"
-x               = "200"
-y               = "130"
+x               = 200
+y               = 130
 scale           = 0.6
 text_color      = "BLACK"
 
@@ -66,8 +66,8 @@ kind            = "text"
 name            = "STD_TIME"
 screen          = "top"
 depth           = "BASE"
-x               = "200"
-y               = "158"
+x               = 200
+y               = 158
 scale           = 0.6
 text_color      = "BLACK"
 
@@ -77,8 +77,8 @@ kind            = "text"
 name            = "HARD_TIME"
 screen          = "top"
 depth           = "BASE"
-x               = "200"
-y               = "178"
+x               = 200
+y               = 178
 scale           = 0.6
 text_color      = "BLACK"
 

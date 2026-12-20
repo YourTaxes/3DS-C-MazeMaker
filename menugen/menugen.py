@@ -56,3 +56,38 @@ import tomllib
 from mg_formats import *
 from mg_helpers import *
 from mg_palette import *
+
+
+
+
+
+
+
+
+
+
+def main(argv):
+    global FORMAT_VERSION
+    if len(argv) == 3 and argv[0] == "--palette":
+        palette_mode(argv[1], argv[2])
+        return
+
+    ap = argparse.ArgumentParser(prog="menugen.py", usage=__doc__)
+    ap.add_argument("--format-version", type=int, required=True)
+    ap.add_argument("--gfx", default="gfx", help="folder holding the PNGs image items name")
+    ap.add_argument("--dump", action="store_true")
+    ap.add_argument("menu")
+    ap.add_argument("palette")
+    ap.add_argument("out_h")
+    ap.add_argument("out_mnu")
+    ap.add_argument("out_t3s")
+    ap.add_argument("out_mk")
+    a = ap.parse_args(argv)
+    if not 1 <= a.format_version <= 0xFFFF:
+        fail(f"--format-version must be 1-65525 (it is a u16 in the file), got {a.format_version}")
+    FORMAT_VERSION = a.format_version
+    #generate(a.menu, a.palette, a.out_h, a.out_mnu, a.out_3ts, a.out_mk, gfx_dir=a.gfx, show=a.dump)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
