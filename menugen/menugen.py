@@ -53,13 +53,6 @@ if sys.version_info < (3, 11):
     sys.exit("menugen: error: needs Python 3.11 or newer for tomllib")
 import tomllib
 
-import mg_formats
-import mg_helpers
-
-
-
-
-
-
-
-
+from mg_formats import *
+from mg_helpers import *
+from mg_palette import *
