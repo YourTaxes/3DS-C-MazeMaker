@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Form</class>
+ <widget class="MenuScreenTemplateWidget" name="Form">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>400</width>
+    <height>480</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <widget class="MenuScreen" name="top_screen">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>400</width>
+     <height>240</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="MenuScreen" name="bottom_screen">
+   <property name="geometry">
+    <rect>
+     <x>40</x>
+     <y>240</y>
+     <width>320</width>
+     <height>240</height>
+    </rect>
+   </property>
+  </widget>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>MenuScreen</class>
+   <extends>QWidget</extends>
+   <header>MenuScreen_widget</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>MenuScreenTemplateWidget</class>
+   <extends>QWidget</extends>
+   <header>MenuScreen_widget</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

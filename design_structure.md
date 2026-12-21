@@ -280,7 +280,10 @@ this file will load the currently selected save slot, and allow for switching to
 
 ### Menu files
 
-* When I started on the Maker screen, I realised I was in a bit over my head, because I really did not feel like hardcoding a 220 button grid. So, I am working on a code generation solution that is similar somewhat to .css, which allows me to make a .menu file for each state, and then a python script that will be called in the makefile which will create a .h file for that menu, and static data file
+* When I started on the Maker screen, I realised I was in a bit over my head, because I really did not feel like hardcoding a 220 button grid. In a past internship, I got familar with pyside6 and pyside6-designer. I already used it to plan out layouts for screens, so I realised that I can make a codegen script that generates the headers based on the .ui files I use for planning
+
+* using this will require pyside6 (obviously, it's the main feature), some custom widgets I made (they contain the data needed for creating the layouts). the widgets I make will be the only valid ones.
+
   * the header file will only include #defines and enums and structs, and will have nothing that takes up any memory. 
   * the data file will be a single long array of data, which will be interpreted correctly by getting it's layout data from the .h file's defines. it is loaded into memory when the state loads, and freed when the state ends. 
   * the file also contains all the data about text, and should contain the information about images as well
