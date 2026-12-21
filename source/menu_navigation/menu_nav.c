@@ -208,34 +208,32 @@ MenuEvent menu_nav_logic(MenuNav* menu, const FrameInput* in){
 
 
     //handle tapping on the touchscreen 
-    bool tapped = false; //a tap landed on a button, so the highlight moves to it.
-    bool tapClicks = false; //indicates that the button lets a tap activate it
+    bool tapped = false; //a tap landed on a button, so it should be clicked
+    bool hovered = false; //the button was dragged over, so the highlight moves to it
     if (menu->touch && (in->kHeld & KEY_TOUCH)){
         for (int i = 0; i < menu->count; i++){
             if (!touch_ok(menu, i)){
                 //check if the button is able to be touched.
                 continue;
             }
-            if (Rect_Tapped(&menu->rects[i], in)){
-                curBtn = i;
-                tapped = true;
-                //record if the current button actually activates it's click callback
-                //if it is tapped
-                tapClicks = !(menu->buttons[i].flags & MENU_BTN_NO_TAP_CLICK);
-                break;
-            }
             if (Rect_Dragged(&menu->rects[i], in)){
                 curBtn = i;
-                tapped = true;
-                tapClicks = false;
-                break;
+                hovered = true;
+                //kDown is only true when kHeld is also true, so no need to check
+                //this when kHeld isn't true
+                if (Rect_Tapped(&menu->rects[i], in)){
+                    tapped = !(menu->buttons[i].flags & MENU_BTN_NO_TAP_CLICK);
+                    break;
+                }
             }
+            
+            
         }
     }
 
     //a tap can re select it's own button, which is why on_highlight has to be idempotant
     //check here if the highlight moved
-    if (curBtn != menu->selected || tapped){
+    if (curBtn != menu->selected || hovered){
         select_index(menu, curBtn);
         event.kind = MENU_EV_MOVED;
         event.button = menu->selected;
@@ -244,7 +242,7 @@ MenuEvent menu_nav_logic(MenuNav* menu, const FrameInput* in){
 
     //check if the button that is currently selected
     //should be activated this frame
-    const bool fire = tapClicks || ((in->kDown & menu->activeKey) && cursor_ok(menu, menu->selected));
+    const bool fire = tapped || ((in->kDown & menu->activeKey) && cursor_ok(menu, menu->selected));
     if (fire){
         const MenuAction click = menu->buttons[menu->selected].on_click;
         event = click != NULL ? click(menu->selected, menu->user) : menu_handled();
