@@ -3,3 +3,5 @@ gltflib
 pillow
 #bcmatools (e-manual)
 lxml
+#menugen (menus)
+PySide6==6.12.1

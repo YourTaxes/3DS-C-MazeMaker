@@ -58,6 +58,16 @@ ROMFS		:=	romfs
 GFXBUILD	:=	$(ROMFS)/gfx
 MUSIC		:= 	music
 MUSICBUILD	:= 	$(ROMFS)/music
+
+#menu files, for layout of screens
+MENUS		:= menus
+MENUBUILD	:= $(ROMFS)/menus
+MENUGENDIR	:= $(BUILD)/menus
+MENUGEN		:= menugen
+MENUGEN_SCRIPT	:= $(MENUGEN)/menugen.py
+WIDGETS		:= $(MENUGEN)/pyside6_widgets
+
+#meta files, for the home menu
 META_DIR	:=	meta
 ICON		:= 	$(META_DIR)/MenuIcon.png
 APP_TITLE	:= 	Maze Maker 3DS
@@ -142,7 +152,8 @@ CFLAGS	+= -D_VERSION_MAJOR_=$(MAZEMAKER_VERSION_MAJOR) \
 			-D_SAVEFILE_VERSION_=$(SAVEFILE_VERSION) \
 			-D_SAVEFILE_MAGIC_=$(SAVEFILE_MAGIC) \
 			-D_SAVEFILE_SIZE_=$(SAVEFILE_SIZE) \
-			-D_STREETPASS_FILE_VERSION_=$(STREETPASS_FILE_VERSION)
+			-D_STREETPASS_FILE_VERSION_=$(STREETPASS_FILE_VERSION) \
+			-D_MENUFILE_VERSION_=$(MENUFILE_VERSION)
 
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 
@@ -184,6 +195,29 @@ SHLISTFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.shlist)))
 GFXFILES	:=	$(foreach dir,$(GRAPHICS),$(notdir $(wildcard $(dir)/*.t3s)))
 MUSICFILES	:= 	$(foreach dir,$(MUSIC),$(notdir $(wildcard $(dir)/*.wav)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
+
+#Every menu is a designer .ui in menus/
+MENUFILES	:= 	$(notdir $(wildcard $(MENUS)/*.ui))
+ROMFS_MENUS	:= 	$(patsubst %.ui,$(MENUBUILD)/%.mnu,$(MENUFILES))
+MENUHFILES	:=	$(patsubst %.ui,$(BUILD)/%_menu.gen.h,$(MENUFILES))
+MENUMKFILES	:=	$(patsubst %.ui,$(MENUGENDIR)/%.mk,$(MENUFILES))
+
+#the inputs that change every menu's output, the generator, and the widget classes
+#(because their property defaults are read by menugen)
+MENUGEN_PY	:=	$(wildcard menugen/*.py)
+MENUWIDGETS	:= 	$(wildcard $(WIDGETS)/*.py $(WIDGETS)/*/*.py)
+
+#Designer's plugin and import path: pyside6_widgets/(for the widget helpers)
+#plus every widget folder, joined with ':'
+#mg_ui uses the same list
+WIDGET_DIRS	:= $(CURDIR)/$(WIDGETS) $(patsubst %/,%,$(filter %/,$(wildcard $(CURDIR)/$(WIDGETS)/*/)))
+
+#each menu's .mk adds it's sprite sheet to MENU_SHEETS(if it has one)
+#make remakes any stale .mk with the menugen rule. skipped for targets that do not run menugen first
+MENU_SHEETS		:= 
+ifeq ($(filter clean distclean designer,$(MAKECMDGOALS)),)
+-include $(MENUMKFILES)
+endif
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C
@@ -255,7 +289,7 @@ MAKEROM_ARGS	:= 	-elf $(OUTPUT).elf -rsf $(APP_RSF) \
 					-DSAVEFILE_SIZE=$(SAVEFILE_SIZE)K -DROOTPATH=$(ROMFS)
 #later: -logo meta/logo.bcma.lz -content "$(BUILD)/manual.cfa:1:1"
 
-ROMFS_FILES 	:=	$(ROMFS_T3XFILES) $(ROMFS_MUSIC) $(HIM)
+ROMFS_FILES 	:=	$(ROMFS_T3XFILES) $(ROMFS_MUSIC) $(ROMFS_MENUS) $(MENU_SHEETS) $(HIM)
 PACKAGE_DEPS 	:= 	$(ROMFS_FILES) $(OUTPUT).elf $(APP_RSF) $(BANNER_BUILD) $(SMDH_BUILD) 
 
 SUBMODULE_CHECK_FUNC	=	test -f $(file) || (echo "ERROR: Need to pull submodule $(file). Run: git submodule update --init --recursive"; exit 1);
@@ -281,10 +315,10 @@ ifneq ($(ROMFS),)
 	export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 endif
 
-.PHONY: all clean debug checkmode submodule_libs_check submodule_release_tools_check cia cci full distclean
+.PHONY: all clean debug checkmode submodule_libs_check submodule_release_tools_check cia cci full distclean designer
 
 #---------------------------------------------------------------------------------
-all: submodule_libs_check $(BUILD) $(OUTDIR) checkmode $(GFXBUILD) $(MUSICBUILD) $(DEPSDIR) $(T3XHFILES) $(ROMFS_FILES)
+all: submodule_libs_check $(BUILD) $(OUTDIR) checkmode $(GFXBUILD) $(MUSICBUILD) $(DEPSDIR) $(T3XHFILES) $(MENUHFILES) $(ROMFS_FILES)
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
 #---------------------------------------------------------------------------------
@@ -405,10 +439,13 @@ endif
 $(OUTDIR):
 	@mkdir -p $@
 
+$(MENUBUILD) $(MENUGENDIR):
+	@mkdir -p $@
+
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(BUILD) $(OUTDIR) $(MUSICBUILD)
+	@rm -fr $(BUILD) $(OUTDIR) $(MUSICBUILD) $(MENUBUILD)
 
 #this cleans and also destroys the venv
 distclean: clean
@@ -430,6 +467,31 @@ $(GFXBUILD)/%.t3x	$(BUILD)/%.h	:	%.t3s
 	@tex3ds -i $< -H $(BUILD)/$*.h -d $(DEPSDIR)/$*.d -o $(GFXBUILD)/$*.t3x
 
 #---------------------------------------------------------------------------------
+
+#---------------------------------------------------------------------------------
+# menus: one menugen run (the venv's python) writes the header, the romfs data, the atlas list and the .mk
+#---------------------------------------------------------------------------------
+$(BUILD)/%_menu.gen.h $(MENUBUILD)/%.mnu $(MENUGENDIR)%.t3s $(MENUGENDIR)/%.mk : $(MENUS)/%.ui $(MENUGEN_PY) $(MENUWIDGETS_PY) $(TOPDIR)/version.env $(VENV_STAMP) | $(BUILD) $(MENUBUILD) $(MENUGENDIR)
+	@echo $(notdir $<)
+	@$(PYTHON) $(MENUGEN) --format-version $ $(MENUFILE_VERSION) --gfx $(GRAPHICS) $< \
+		$(BUILD)/$*_menu.gen.h $(MENUBUILD)/$*.mnu $(MENUGENDIR)/$*.t3s	$(MENUGENDIR)/$*.mk
+	
+#a menu's sprite sheet, only menus who's .mk add it to MENU_SHEETS are build
+$(MENUBUILD)/%.t3x : $(MENUGENDIR)/%.t3s | $(MENUBUILD)
+	@echo $(notdir $@)
+	@tex3ds -i $< -o $@
+
+
+#---------------------------------------------------------------------------------
+# open QT Designer with the 3DS menu widgets loaded, to create the menus
+#---------------------------------------------------------------------------------
+designer: $(VENV_STAMP)
+	@paths="$$(echo $(WIDGET_DIRS) | tr ' ' ':')";\
+	PYSIDE_DESIGNER_PLUGINS="$$paths" PYTHONPATH="$$paths" MENU_GFX_DIR="$(CURDIR)/$(GRAPHICS)" \
+		$(VENV)/bin/pyside6-designer
+
+
+
 else
 
 #---------------------------------------------------------------------------------

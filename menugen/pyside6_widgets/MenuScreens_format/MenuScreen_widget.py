@@ -1,24 +1,16 @@
-from PySide6.QtCore import Property, QRect, Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QMoveEvent, QPainter, QPaintEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import QMdiSubWindow, QWidget
+from Menugen_widget_helpers import menu_property
 
 SCREEN_RECTS: dict[str, QRect] = {"top_screen": QRect(0,0,400,240), "bottom_screen": QRect(40,240,320,240)}
 
 class MenuScreen(QWidget):
     """locked subscreen canvas, snaps back whenever it is moved"""
 
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        self._background: QColor = QColor(Qt.GlobalColor.white)
+    backgroundColor = menu_property("backgroundColor", QColor, QColor(Qt.GlobalColor.white)) #Property(QColor, _get_background, _set_background)
 
-    def _get_background(self) -> QColor:
-        return self._background
-
-    def _set_background(self, color: QColor) -> None:
-        self._background = QColor(color)
-        self.update()
-
-    backgroundColor = Property(QColor, _get_background, _set_background)
+    ALLOWED_PROPERTIES = ("backgroundColor",)
 
     def _lock(self) -> None:
         """keeps a locked screen directly under the form, as it's fixed rect"""
@@ -42,14 +34,38 @@ class MenuScreen(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
-        painter.fillRect(self.rect(), self._background)
+        painter.fillRect(self.rect(), self.backgroundColor)
         if self.objectName() == "top_screen":
             painter.setPen(Qt.GlobalColor.black)
-            painter.drawLine(0, self.height() - 1, self.width(), self.height() - 1)
+            painter.drawLine(0, self.height(), self.width(), self.height())
 
 
 class MenuScreenTemplateWidget(QWidget):
     """fixed 400x480 root form with a divider, removes the title bar off whatever window designer shows it in"""
+    #valid property definition
+    prefix = menu_property("prefix", str, "")
+    color = menu_property("color", QColor, QColor(64, 64, 64))
+    text_color = menu_property("text_color", QColor, QColor(255, 255, 255))
+    highlight_color = menu_property("highlight_color", QColor, QColor(255, 255, 0))
+    disabled_color = menu_property("disabled_color", QColor, QColor(0,0,0))
+    highlight_pad = menu_property("highlight_pad", int, 5)
+    active_key = menu_property("active_key", str, "A")
+    touch = menu_property("touch", bool, True)
+    selected = menu_property("selected", str, "")
+    default_on_click = menu_property("default_on_click", str, "")
+    default_on_highlight = menu_property("default_on_highlight", str, "")
+    default_no_cursor = menu_property("default_no_cursor", bool, False)
+    default_no_touch = menu_property("default_no_touch", bool, False)
+    default_no_tap_click = menu_property("default_no_tap_click", bool, False)
+    extra_images = menu_property("extra_images", 'QStringList', [])
+
+
+
+    ALLOWED_PROPERTIES = ("prefix", "color", "text_color", "highlight_color",
+                          "disabled_color", "highlight_pad", "active_key", "touch", "selected",
+                          "default_on_click", "default_on_highlight", "default_no_cursor",
+                          "default_no_touch", "default_no_tap_click", "extra_images")
+    
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setFixedSize(400, 480)
