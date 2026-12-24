@@ -471,9 +471,9 @@ $(GFXBUILD)/%.t3x	$(BUILD)/%.h	:	%.t3s
 #---------------------------------------------------------------------------------
 # menus: one menugen run (the venv's python) writes the header, the romfs data, the atlas list and the .mk
 #---------------------------------------------------------------------------------
-$(BUILD)/%_menu.gen.h $(MENUBUILD)/%.mnu $(MENUGENDIR)%.t3s $(MENUGENDIR)/%.mk : $(MENUS)/%.ui $(MENUGEN_PY) $(MENUWIDGETS_PY) $(TOPDIR)/version.env $(VENV_STAMP) | $(BUILD) $(MENUBUILD) $(MENUGENDIR)
+$(BUILD)/%_menu.gen.h $(MENUBUILD)/%.mnu $(MENUGENDIR)/%.t3s $(MENUGENDIR)/%.mk : $(MENUS)/%.ui $(MENUGEN_PY) $(MENUWIDGETS) $(TOPDIR)/version.env $(VENV_STAMP) | $(BUILD) $(MENUBUILD) $(MENUGENDIR)
 	@echo $(notdir $<)
-	@$(PYTHON) $(MENUGEN) --format-version $ $(MENUFILE_VERSION) --gfx $(GRAPHICS) $< \
+	@$(PYTHON) $(MENUGEN_SCRIPT) --format-version $(MENUFILE_VERSION) --gfx $(GRAPHICS) $< \
 		$(BUILD)/$*_menu.gen.h $(MENUBUILD)/$*.mnu $(MENUGENDIR)/$*.t3s	$(MENUGENDIR)/$*.mk
 	
 #a menu's sprite sheet, only menus who's .mk add it to MENU_SHEETS are build

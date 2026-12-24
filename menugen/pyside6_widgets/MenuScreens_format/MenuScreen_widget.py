@@ -18,7 +18,7 @@ class MenuScreen(QWidget):
         if rect is None:
             return
         form: QWidget | None = self.parentWidget()
-        while form is not None and not isinstance(form, MenuScreenTemplateWidget):
+        while form is not None and not isinstance(form, Template3DSMenu):
             form = form.parentWidget()
         if form is not None and self.parentWidget() is not form:
             self.setParent(form)
@@ -40,7 +40,7 @@ class MenuScreen(QWidget):
             painter.drawLine(0, self.height(), self.width(), self.height())
 
 
-class MenuScreenTemplateWidget(QWidget):
+class Template3DSMenu(QWidget):
     """fixed 400x480 root form with a divider, removes the title bar off whatever window designer shows it in"""
     #valid property definition
     prefix = menu_property("prefix", str, "")
