@@ -1,5 +1,7 @@
 from PySide6.QtCore import Qt, QTimer, QEvent, QObject
-from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem, QDialog
+from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem, QDialog, QWidget
+from MenuScreen_widget import SCREEN_RECTS, MenuScreen
+from shiboken6 import isValid
 
 HIDDEN_FROM_BOX = {"MenuScreen"}
 HIDDEN_FROM_NEW_FORM = {"MenuScreen"}
@@ -42,6 +44,26 @@ class NewFormWatcher(QObject):
         return False
 
 
+def guard_screens(form_window) -> None:
+    """undoes any command that takes top_screen or bottom_screen off this form, so they can't be deleted"""
+    removed_screens: list[QWidget] = []
+
+    def restore_screens() -> None:
+        pending_screens = removed_screens[:]
+        removed_screens.clear()
+        if isValid(form_window) and any(isValid(screen) and not form_window.isManaged(screen) for screen in pending_screens):
+            form_window.commandHistory().undo()
+
+    def screen_unmanaged(widget: QWidget) -> None:
+        """Designer unmanages a widget while deleting it, before moving it off it's parent"""
+        if (isinstance(widget, MenuScreen) and widget.objectName() in SCREEN_RECTS
+                and widget.parentWidget() is form_window.mainContainer()):
+            if not removed_screens:
+                QTimer.singleShot(0, restore_screens)
+            removed_screens.append(widget)
+    form_window.widgetUnmanaged.connect(screen_unmanaged)
+
+
 def install(core) -> None:
     """runs once, after designer's window exists"""
     global _installed
@@ -64,3 +86,8 @@ def install(core) -> None:
         top_level.installEventFilter(NewFormWatcher(top_level))
         for dialog in top_level.findChildren(QDialog):
             remove_from_new_form(dialog)
+
+    manager = core.formWindowManager()
+    manager.formWindowAdded.connect(guard_screens)
+    for index in range(manager.formWindowCount()):
+        guard_screens(manager.formWindow(index))
