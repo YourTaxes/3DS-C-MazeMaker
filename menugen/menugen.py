@@ -38,20 +38,10 @@ the same number as _MENUFILE_VERSION_, so the 2 are on the same page, like the s
 """
 
 import argparse
-import math
 import os
-import struct
 import sys
-import zlib
-from dataclasses import dataclass, field
+from collections.abc import Sequence
 
-
-
-
-#need ver 3.11 for toml
-if sys.version_info < (3, 11):
-    sys.exit("menugen: error: needs Python 3.11 or newer for tomllib")
-import tomllib
 
 from mg_formats import *
 from mg_helpers import *
@@ -66,8 +56,7 @@ from mg_palette import *
 
 
 
-def main(argv):
-    global FORMAT_VERSION
+def main(argv: list[str]) -> None:
     if len(argv) == 3 and argv[0] == "--palette":
         palette_mode(argv[1], argv[2])
         return
@@ -83,10 +72,10 @@ def main(argv):
     ap.add_argument("out_t3s")
     ap.add_argument("out_mk")
     a = ap.parse_args(argv)
+    
     if not 1 <= a.format_version <= 0xFFFF:
         fail(f"--format-version must be 1-65525 (it is a u16 in the file), got {a.format_version}")
-    FORMAT_VERSION = a.format_version
-    #generate(a.menu, a.palette, a.out_h, a.out_mnu, a.out_3ts, a.out_mk, gfx_dir=a.gfx, show=a.dump)
+    #generate(a.menu, a.palette, a.out_h, a.out_mnu, a.out_3ts, a.out_mk, a.format_version, gfx_dir=a.gfx, show=a.dump)
 
 
 if __name__ == "__main__":

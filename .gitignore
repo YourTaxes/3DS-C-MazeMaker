@@ -24,3 +24,5 @@ outsidedirectores.env
 #Helper scripts I made
 *.sh
 *.pyc
+#font file for the menu designer.
+menugen/M_PLUS_1p/*
