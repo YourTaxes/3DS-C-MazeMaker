@@ -1,4 +1,4 @@
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QRect, Qt, Slot
 from PySide6.QtGui import QColor, QMoveEvent, QPainter, QPaintEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import QMdiSubWindow, QWidget
 from Menugen_widget_helpers import menu_property
@@ -11,6 +11,19 @@ class MenuScreen(QWidget):
     backgroundColor = menu_property("backgroundColor", QColor, QColor(Qt.GlobalColor.white)) #Property(QColor, _get_background, _set_background)
 
     ALLOWED_PROPERTIES = ("backgroundColor",)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._given_name: str | None = None
+        self.objectNameChanged.connect(self._keep_name)
+
+    @Slot(str)
+    def _keep_name(self, name: str) -> None:
+        """a screen keeps the name it was given: any later rename is reverted"""
+        if self._given_name is None:
+            self._given_name = name
+        elif self._given_name in SCREEN_RECTS and name != self._given_name:
+            self.setObjectName(self._given_name)
 
     def _lock(self) -> None:
         """keeps a locked screen directly under the form, as it's fixed rect"""

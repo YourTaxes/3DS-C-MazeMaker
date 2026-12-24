@@ -1,7 +1,6 @@
-from typing import Any
 from PySide6.QtDesigner import QPyDesignerCustomWidgetCollection as Designer
 from MenuScreen_widget import MenuScreen
-from MenuScreen_designer import MenuScreenTemplateInterface
+from MenuScreen_designer import Template3DSMenuInterface
 
 
 # SCREEN: str = '<widget class="MenuScreen" name="{}"><property name="geometry"><rect><x>{}</x><y>{}</y><width>{}</width><height>240</height></rect></property></widget>'
@@ -16,5 +15,4 @@ from MenuScreen_designer import MenuScreenTemplateInterface
 Designer.registerCustomWidget(MenuScreen, xml='<widget class="MenuScreen" name="menuScreen"/>',
                               module="MenuScreen_widget", group="3DS Menu", container=True)
 
-template_interface = MenuScreenTemplateInterface()
-Designer.addCustomWidget(template_interface)
+Designer.addCustomWidget(Template3DSMenuInterface())

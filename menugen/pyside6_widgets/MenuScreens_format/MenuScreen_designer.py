@@ -11,7 +11,7 @@ TEMPLATE = ('<ui language="c++" displayname="Template 3DS Menu"><widget class="T
             + '</widget></ui>')
 
 
-class MenuScreenTemplateInterface(QDesignerCustomWidgetInterface):
+class Template3DSMenuInterface(QDesignerCustomWidgetInterface):
     """registers the template like register custom widget does, plus initalize(core) to get designer's core"""
     def __init__(self) -> None:
         super().__init__()
