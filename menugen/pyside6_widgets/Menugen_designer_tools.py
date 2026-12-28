@@ -1,46 +1,90 @@
 from PySide6.QtCore import Qt, QTimer, QEvent, QObject
-from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem, QDialog, QWidget
-from MenuScreen_widget import SCREEN_RECTS, MenuScreen
+from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem, QDialog, QWidget, QLineEdit
+from MenuScreens_format.MenuScreen_widget import SCREEN_RECTS, MenuScreen
 from shiboken6 import isValid
 
-HIDDEN_FROM_BOX = {"MenuScreen"}
-HIDDEN_FROM_NEW_FORM = {"MenuScreen"}
+#the widgets that designer offers to the user
+ALLOWED_IN_BOX = {"MenuWidget", "MenuButton", "MenuText", "MenuImage", "MenuGrid",
+                  "Horizontal Spacer", "Vertical Spacer", "Template 3DS Menu"}
+HIDDEN_IN_BOX = {"3DS Menu Template"} #this box category is kept but never shown
+ALLOWED_IN_NEW_FORM = {"Template3DSMenu"}
+
 _installed = False
 
-def lock(item: QTreeWidgetItem) -> None:
-    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
+def hide_categories(box) -> None:
+    """hides the Hidden in box categories, the entries stay, so file->New can still read them"""
+    for tree in box.findChildren(QTreeWidget):
+        for index in range(tree.topLevelItemCount()):
+            category = tree.topLevelItem(index)
+            category.setHidden(category.text(0) in HIDDEN_IN_BOX)
+
+def set_row(item: QTreeWidgetItem, enabled: bool) -> None:
+    """makes a property row and its sub rows editable, or greys them out"""
+    flags = item.flags() | Qt.ItemFlag.ItemIsEnabled if enabled else item.flags() & ~Qt.ItemFlag.ItemIsEnabled
+    if flags != item.flags():
+        item.setFlags(flags)
     for index in range(item.childCount()):
-        lock(item.child(index))
+        set_row(item.child(index), enabled)
+
+def laid_out(widget) -> bool:
+    """shows if the widget's geometry is being controlled by a layout, and needs to be greyed out"""
+    parent = widget.parentWidget()
+    return parent is not None and parent.layout() is not None
 
 def lock_unused_rows(core) -> None:
-    """greys out property editor rows not in the selected widget's ALLOWED_PROPERTIES"""
+    """greys out property editor rows not in the selected widget's ALLOWED_PROPERTIES,
+    and makes the rest editable. 
+    designer by default keeps the rows from the last widget, so each row is set both ways.
+    no list means that every row is editable"""
     editor = core.propertyEditor()
     widget = editor.object()
-    allowed = getattr(type(widget), "ALLOWED_PROPERTIES", None)
-    if allowed is None:
+    if widget is None:
         return
+    allowed = getattr(type(widget), "ALLOWED_PROPERTIES", None)
     for tree in editor.findChildren(QTreeWidget):
         for item in tree.findItems("*", Qt.MatchFlag.MatchWildcard | Qt.MatchFlag.MatchRecursive):
             name = item.text(0)
-            if widget.metaObject().indexOfProperty(name) >= 0 and name not in allowed and item.flags() & Qt.ItemFlag.ItemIsEnabled:
-                lock(item)
+            if widget.metaObject().indexOfProperty(name) >= 0:
+                set_row(item, (allowed is None or name in allowed) and not (name == "geometry" and laid_out(widget)))
 
 
-def remove_from_new_form(dialog: QDialog) -> None:
-    """takes HIDEN_FROM_NEW_FORM classes out of the new form dialog's custom widgets list"""
+
+def filter_box(box) -> None:
+    """keeps only the ALLOWED IN BOX entries in the widget box, and removes the categories that are empty"""
+    if ALLOWED_IN_BOX is None:
+        return
+    for category in reversed(range(box.categoryCount())):
+        for index in reversed(range(box.widgetCount(category))):
+            if box.widget(category, index).name() not in ALLOWED_IN_BOX:
+                box.removeWidget(category, index)
+        if box.widgetCount(category) == 0:
+            box.removeCategory(category)
+
+def filter_new_form(dialog: QDialog) -> None:
+    """keeps only the ALLOWED IN NEW FORM entries in the New form dialog list, with the first one selected"""
+    if ALLOWED_IN_NEW_FORM is None:
+        return
     for tree in dialog.findChildren(QTreeWidget):
-        for category in tree.findItems("Custom Widgets", Qt.MatchFlag.MatchExactly):
-            for index in reversed(range(category.childCount())):
-                if category.child(index).text(0) in HIDDEN_FROM_NEW_FORM:
-                    category.removeChild(category.child(index))
-
+        if not tree.findItems("Custom Widgets", Qt.MatchFlag.MatchExactly):
+            continue
+        kept = [item for item in tree.findItems("*", Qt.MatchFlag.MatchWildcard | Qt.MatchFlag.MatchRecursive)
+                if item.text(0) in ALLOWED_IN_NEW_FORM]
+        if kept:
+            tree.setCurrentItem(kept[0]) #make it first, so the dialog is never on a removed entry
+        for category in reversed(range(tree.topLevelItemCount())):
+            top = tree.topLevelItem(category)
+            for index in reversed(range(top.childCount())):
+                if top.child(index).text(0) not in ALLOWED_IN_NEW_FORM:
+                    top.removeChild(top.child(index))
+            if top.childCount() == 0:
+                tree.takeTopLevelItem(category)
 
 class NewFormWatcher(QObject):
-    """sees each dialog opened on designer's main window just before it is first"""
+    """sees each dialog opened on designer's main window just before it is first shown"""
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.ChildPolished and isinstance(event.child(), QDialog):
-            remove_from_new_form(event.child())
+            filter_new_form(event.child())
         return False
 
 
@@ -72,10 +116,11 @@ def install(core) -> None:
     _installed = True
     box = core.widgetBox()
     if box is not None:
-        for category in range(box.categoryCount()):
-            for index in reversed(range(box.widgetCount(category))):
-                if box.widget(category, index).name() in HIDDEN_FROM_BOX:
-                    box.removeWidget(category, index)
+        filter_box(box)
+        hide_categories(box)
+        for edit in box.findChildren(QLineEdit):
+            edit.textChanged.connect(lambda *args: hide_categories(box))
+
     relock = lambda *args: QTimer.singleShot(0, lambda: lock_unused_rows(core))
     for tree in core.propertyEditor().findChildren(QTreeWidget):
         tree.model().rowsInserted.connect(relock)
@@ -84,8 +129,6 @@ def install(core) -> None:
     top_level = core.topLevel()
     if top_level is not None:
         top_level.installEventFilter(NewFormWatcher(top_level))
-        for dialog in top_level.findChildren(QDialog):
-            remove_from_new_form(dialog)
 
     manager = core.formWindowManager()
     manager.formWindowAdded.connect(guard_screens)

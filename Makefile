@@ -1,5 +1,6 @@
 #Credit to all the contributers to the 3ds homebrew examples,
-#This makefile is based a large amount on them, and I learned a lot from their examples
+#This makefile is based a large amount on them (it is what I built off to start),
+#and I learned a lot from their examples
 
 
 #---------------------------------------------------------------------------------
@@ -13,6 +14,8 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
 include $(TOPDIR)/version.env
+include $(TOPDIR)/Menugen.mk
+include $(TOPDIR)/Meta.mk
 
 #holds the location of the azahar emulator I use for debugging
 -include $(TOPDIR)/outsidedirectores.env
@@ -59,68 +62,12 @@ GFXBUILD	:=	$(ROMFS)/gfx
 MUSIC		:= 	music
 MUSICBUILD	:= 	$(ROMFS)/music
 
-#menu files, for layout of screens
-MENUS		:= menus
-MENUBUILD	:= $(ROMFS)/menus
-MENUGENDIR	:= $(BUILD)/menus
-MENUGEN		:= menugen
-MENUGEN_SCRIPT	:= $(MENUGEN)/menugen.py
-WIDGETS		:= $(MENUGEN)/pyside6_widgets
-
-#meta files, for the home menu
-META_DIR	:=	meta
-ICON		:= 	$(META_DIR)/MenuIcon.png
-APP_TITLE	:= 	Maze Maker 3DS
-APP_AUTHOR	:= 	Finnegan McDevitt
-APP_DESCRIPTION	:= 	Maze Maker 3DS: Make, Play, and Share Mazes
-
-#==========================
-#makerom stuff for cia file
-#==========================
-APP_RSF		:= 	$(META_DIR)/MazeMaker.rsf
-#This is a placeholder until I finish the model
-BANNER_IMAGE	:= 	$(META_DIR)/PlaceholderBanner.png
-#Will add this, I am stil working on the model itself
-BANNER_MODEL	:=	$(META_DIR)/Banner.glb
-BANNER_AUDIO	:= 	$(META_DIR)/BannerAudio.ogg
-#left this here in case it needs to be changed in the future
-STREETPASS_ID	:= 	$(UNIQUE_ID)
-BANNER_FLAGS	:= 	visible,allow3d,extendedbanner,savedata,recordusage
 
 #==========================
 #???
 #==========================
 HIM				:= $(ROMFS)/his_lines.egg
 
-#==========================
-#build directories for banner stuff
-#==========================
-BANNER_AUDIO_BUILD	:= 	$(BUILD)/banner.wav
-BANNER_MODEL_BUILD	:=	$(BUILD)/banner.cgfx
-BANNER_BUILD	:= 	$(BUILD)/banner.bnr
-SMDH_BUILD		:=	$(BUILD)/icon.icn
-
-
-#==========================
-#directories of submodules to check for
-#==========================
-#this is the list of submodue libraries
-SUBMODULE_LIBS	:= 	libs/liBeedle/include/libeedle.h
-
-#the list of submodule compile tools for cia
-SUBMODULE_RELEASE_TOOLS	:= 	compile_tools/pycgfx/main.py \
-							compile_tools/bcmatools/creator.py
-
-#---------------------------------------------------------------------------------
-# determine which args to use for bannertool, depending on if I choose to eventually do flat or 3d 
-#---------------------------------------------------------------------------------
-ifneq ($(wildcard $(BANNER_MODEL)),)
-BANNER_SRC		:=	$(BANNER_MODEL_BUILD)
-BANNER_ARG		:=	-ci "$(BANNER_MODEL_BUILD)"
-else
-BANNER_SRC		:=	$(BANNER_IMAGE)
-BANNER_ARG		:=	-i "$(TOPDIR)/$(BANNER_IMAGE)"
-endif
 
 #---------------------------------------------------------------------------------
 # DEBUG=1 (or `make debug`) disables compiler optimizations and defines DEBUG.
@@ -196,28 +143,7 @@ GFXFILES	:=	$(foreach dir,$(GRAPHICS),$(notdir $(wildcard $(dir)/*.t3s)))
 MUSICFILES	:= 	$(foreach dir,$(MUSIC),$(notdir $(wildcard $(dir)/*.wav)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
 
-#Every menu is a designer .ui in menus/
-MENUFILES	:= 	$(notdir $(wildcard $(MENUS)/*.ui))
-ROMFS_MENUS	:= 	$(patsubst %.ui,$(MENUBUILD)/%.mnu,$(MENUFILES))
-MENUHFILES	:=	$(patsubst %.ui,$(BUILD)/%_menu.gen.h,$(MENUFILES))
-MENUMKFILES	:=	$(patsubst %.ui,$(MENUGENDIR)/%.mk,$(MENUFILES))
 
-#the inputs that change every menu's output, the generator, and the widget classes
-#(because their property defaults are read by menugen)
-MENUGEN_PY	:=	$(wildcard menugen/*.py)
-MENUWIDGETS	:= 	$(wildcard $(WIDGETS)/*.py $(WIDGETS)/*/*.py)
-
-#Designer's plugin and import path: pyside6_widgets/(for the widget helpers)
-#plus every widget folder, joined with ':'
-#mg_ui uses the same list
-WIDGET_DIRS	:= $(CURDIR)/$(WIDGETS) $(patsubst %/,%,$(filter %/,$(wildcard $(CURDIR)/$(WIDGETS)/*/)))
-
-#each menu's .mk adds it's sprite sheet to MENU_SHEETS(if it has one)
-#make remakes any stale .mk with the menugen rule. skipped for targets that do not run menugen first
-MENU_SHEETS		:= 
-ifeq ($(filter clean distclean designer,$(MAKECMDGOALS)),)
--include $(MENUMKFILES)
-endif
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C
@@ -275,37 +201,13 @@ PYTHON				:=	$(VENV)/bin/python3
 VENV_STAMP			:=	$(VENV)/.installed
 TOOL_REQUIREMENTS	:=	compile_tools/requirements.txt
 
-#Assign the tools 
-BANNERTOOL		?=	bannertool
-FFMPEG			?=	ffmpeg
-PYCGFX			?=	compile_tools/pycgfx/main.py
-
-MAKEROM 		?=	makerom
-
-MAKEROM_ARGS	:= 	-elf $(OUTPUT).elf -rsf $(APP_RSF) \
-					-major $(MAZEMAKER_VERSION_MAJOR) -minor $(MAZEMAKER_VERSION_MINOR) -micro $(MAZEMAKER_VERSION_MICRO) \
-					-icon "$(SMDH_BUILD)" -banner "$(BANNER_BUILD)" \
-					-DUNIQUE_ID=$(UNIQUE_ID) -DAPP_TITLE="$(TITLE)" \
-					-DSAVEFILE_SIZE=$(SAVEFILE_SIZE)K -DROOTPATH=$(ROMFS)
-#later: -logo meta/logo.bcma.lz -content "$(BUILD)/manual.cfa:1:1"
 
 ROMFS_FILES 	:=	$(ROMFS_T3XFILES) $(ROMFS_MUSIC) $(ROMFS_MENUS) $(MENU_SHEETS) $(HIM)
 PACKAGE_DEPS 	:= 	$(ROMFS_FILES) $(OUTPUT).elf $(APP_RSF) $(BANNER_BUILD) $(SMDH_BUILD) 
 
 SUBMODULE_CHECK_FUNC	=	test -f $(file) || (echo "ERROR: Need to pull submodule $(file). Run: git submodule update --init --recursive"; exit 1);
 
-ifeq ($(strip $(ICON)),)
-	icons := $(wildcard *.png)
-	ifneq (,$(findstring $(TARGET).png,$(icons)))
-		export APP_ICON := $(TOPDIR)/$(TARGET).png
-	else
-		ifneq (,$(findstring icon.png,$(icons)))
-			export APP_ICON := $(TOPDIR)/icon.png
-		endif
-	endif
-else
-	export APP_ICON := $(TOPDIR)/$(ICON)
-endif
+
 
 ifeq ($(strip $(NO_SMDH)),)
 	export _3DSXFLAGS += --smdh=$(OUTPUT).smdh
@@ -355,32 +257,11 @@ $(VENV_STAMP): $(TOOL_REQUIREMENTS)
 	$(HOST_PYTHON) -m venv $(VENV)
 	$(PYTHON) -m pip install --upgrade pip
 	$(PYTHON) -m pip install -r $(TOOL_REQUIREMENTS)
-#Remove devkit pro compiler flags for this line so that the library installs correctly.
-
+#Remove devkit pro compiler flags for this line so that the library installs correctly.	
 	env -u CC -u CXX -u AS -u AR -u LD -u NM -u RANLIB -u STRIP -u OBJCOPY $(PYTHON) -m pip install ./compile_tools/bcmatools/nlzss3_src
 	@touch $@
 
-#=============================================
-#Banner Creation Rules
-#=============================================
 
-#prepare the audio file for use, and ensure build exists as well
-$(BANNER_AUDIO_BUILD): $(BANNER_AUDIO) | $(BUILD)
-	@echo "Formatting banner audio..."
-#set it's bitrate and sampling rate correctly
-	@$(FFMPEG) -y -loglevel error -i $(BANNER_AUDIO) -ac 2 -ar 44100 -t 3 -c:a pcm_s16le $@
-
-#prepare the model from the blender export
-$(BANNER_MODEL_BUILD): $(BANNER_MODEL) $(PYCGFX) | $(BUILD) $(VENV_STAMP)
-	@echo "Converting banner model"
-	@$(PYTHON) $(PYCGFX) $(BANNER_MODEL) $@
-
-
-# makes the banner for the cia and cci
-#  updates when the audio or the image update
-$(BANNER_BUILD): $(BANNER_AUDIO_BUILD) $(BANNER_SRC) | $(BUILD)
-	@echo "Creating Banner..."
-	@$(BANNERTOOL) makebanner $(BANNER_ARG) -a "$(BANNER_AUDIO_BUILD)" -o $@
 
 #===========================================
 
@@ -439,8 +320,7 @@ endif
 $(OUTDIR):
 	@mkdir -p $@
 
-$(MENUBUILD) $(MENUGENDIR):
-	@mkdir -p $@
+
 
 #---------------------------------------------------------------------------------
 clean:
@@ -467,30 +347,6 @@ $(GFXBUILD)/%.t3x	$(BUILD)/%.h	:	%.t3s
 	@tex3ds -i $< -H $(BUILD)/$*.h -d $(DEPSDIR)/$*.d -o $(GFXBUILD)/$*.t3x
 
 #---------------------------------------------------------------------------------
-
-#---------------------------------------------------------------------------------
-# menus: one menugen run (the venv's python) writes the header, the romfs data, the atlas list and the .mk
-#---------------------------------------------------------------------------------
-$(BUILD)/%_menu.gen.h $(MENUBUILD)/%.mnu $(MENUGENDIR)/%.t3s $(MENUGENDIR)/%.mk : $(MENUS)/%.ui $(MENUGEN_PY) $(MENUWIDGETS) $(TOPDIR)/version.env $(VENV_STAMP) | $(BUILD) $(MENUBUILD) $(MENUGENDIR)
-	@echo $(notdir $<)
-	@$(PYTHON) $(MENUGEN_SCRIPT) --format-version $(MENUFILE_VERSION) --gfx $(GRAPHICS) $< \
-		$(BUILD)/$*_menu.gen.h $(MENUBUILD)/$*.mnu $(MENUGENDIR)/$*.t3s	$(MENUGENDIR)/$*.mk
-	
-#a menu's sprite sheet, only menus who's .mk add it to MENU_SHEETS are build
-$(MENUBUILD)/%.t3x : $(MENUGENDIR)/%.t3s | $(MENUBUILD)
-	@echo $(notdir $@)
-	@tex3ds -i $< -o $@
-
-
-#---------------------------------------------------------------------------------
-# open QT Designer with the 3DS menu widgets loaded, to create the menus
-#---------------------------------------------------------------------------------
-designer: $(VENV_STAMP)
-	@paths="$$(echo $(WIDGET_DIRS) | tr ' ' ':')";\
-	PYSIDE_DESIGNER_PLUGINS="$$paths" PYTHONPATH="$$paths" MENU_GFX_DIR="$(CURDIR)/$(GRAPHICS)" \
-		$(VENV)/bin/pyside6-designer
-
-
 
 else
 

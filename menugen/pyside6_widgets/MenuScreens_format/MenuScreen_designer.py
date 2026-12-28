@@ -18,7 +18,7 @@ class Template3DSMenuInterface(QDesignerCustomWidgetInterface):
         self._initialized = False
 
     def name(self) -> str: return "Template3DSMenu"
-    def group(self) -> str: return "3DS Menu"
+    def group(self) -> str: return "3DS Menu Template"
     def toolTip(self) -> str: return "the two 3DS screens"
     def whatsThis(self) -> str: return self.toolTip()
     def includeFile(self) -> str: return "MenuScreen_widget"
