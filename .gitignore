@@ -20,7 +20,7 @@ romfs/
 #linker map listing
 *.lst
 #directories that live outside the repository
-outsidedirectores.env
+outsidedirectories.env
 #Helper scripts I made
 *.sh
 *.pyc

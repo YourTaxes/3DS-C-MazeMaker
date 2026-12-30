@@ -3,9 +3,7 @@
 #meta files, for the home menu
 META_DIR	:=	meta
 ICON		:= 	$(META_DIR)/MenuIcon.png
-APP_TITLE	:= 	Maze Maker 3DS
-APP_AUTHOR	:= 	Finnegan McDevitt
-APP_DESCRIPTION	:= 	Maze Maker 3DS: Make, Play, and Share Mazes
+
 
 #==========================
 #makerom stuff for cia file

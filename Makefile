@@ -14,11 +14,7 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
 include $(TOPDIR)/version.env
-include $(TOPDIR)/Menugen.mk
-include $(TOPDIR)/Meta.mk
 
-#holds the location of the azahar emulator I use for debugging
--include $(TOPDIR)/outsidedirectores.env
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
@@ -56,6 +52,9 @@ DATA		:=	data
 INCLUDES	:=	source
 GRAPHICS	:=	gfx
 ROMFS		:=	romfs
+APP_TITLE	:= 	Maze Maker 3DS
+APP_AUTHOR	:= 	Finnegan McDevitt
+APP_DESCRIPTION	:= 	Maze Maker 3DS: Make, Play, and Share Mazes
 #the t3x files go into romfs rather than being linked into the executable, so the game
 #loads them at runtime with C2D_SpriteSheetLoad("romfs:/gfx/<name>.t3x")
 GFXBUILD	:=	$(ROMFS)/gfx
@@ -124,6 +123,9 @@ INSTALLED_LIBS    :=    $(PORTLIBS)/lib/libliBeedle.a $(PORTLIBS)/include/libeed
 #---------------------------------------------------------------------------------
 ifneq ($(notdir $(BUILD)),$(notdir $(CURDIR)))
 #---------------------------------------------------------------------------------
+
+#empty all so that all is the first rule found 
+all: 
 
 export OUTPUT	:=	$(CURDIR)/$(OUTDIR)/$(TARGET)
 export TOPDIR	:=	$(CURDIR)
@@ -202,6 +204,12 @@ VENV_STAMP			:=	$(VENV)/.installed
 TOOL_REQUIREMENTS	:=	compile_tools/requirements.txt
 
 
+include $(TOPDIR)/Menugen.mk
+include $(TOPDIR)/Meta.mk
+include $(TOPDIR)/Testing.mk
+
+
+
 ROMFS_FILES 	:=	$(ROMFS_T3XFILES) $(ROMFS_MUSIC) $(ROMFS_MENUS) $(MENU_SHEETS) $(HIM)
 PACKAGE_DEPS 	:= 	$(ROMFS_FILES) $(OUTPUT).elf $(APP_RSF) $(BANNER_BUILD) $(SMDH_BUILD) 
 
@@ -217,7 +225,7 @@ ifneq ($(ROMFS),)
 	export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 endif
 
-.PHONY: all clean debug checkmode submodule_libs_check submodule_release_tools_check cia cci full distclean designer
+.PHONY: all clean debug checkmode submodule_libs_check submodule_release_tools_check cia cci full distclean designer azahar azahar_check
 
 #---------------------------------------------------------------------------------
 all: submodule_libs_check $(BUILD) $(OUTDIR) checkmode $(GFXBUILD) $(MUSICBUILD) $(DEPSDIR) $(T3XHFILES) $(MENUHFILES) $(ROMFS_FILES)
