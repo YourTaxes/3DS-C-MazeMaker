@@ -10,6 +10,7 @@ HIDDEN_IN_BOX = {"3DS Menu Template"} #this box category is kept but never shown
 ALLOWED_IN_NEW_FORM = {"Template3DSMenu"}
 
 _installed = False
+_relock_timer = None
 
 def hide_categories(box) -> None:
     """hides the Hidden in box categories, the entries stay, so file->New can still read them"""
@@ -18,13 +19,14 @@ def hide_categories(box) -> None:
             category = tree.topLevelItem(index)
             category.setHidden(category.text(0) in HIDDEN_IN_BOX)
 
-def set_row(item: QTreeWidgetItem, enabled: bool) -> None:
+def set_row(item: QTreeWidgetItem, enabled: bool, unused: set[str] | frozenset[str] = frozenset()) -> None:
     """makes a property row and its sub rows editable, or greys them out"""
+    enabled = enabled and item.text(0) not in unused
     flags = item.flags() | Qt.ItemFlag.ItemIsEnabled if enabled else item.flags() & ~Qt.ItemFlag.ItemIsEnabled
     if flags != item.flags():
         item.setFlags(flags)
     for index in range(item.childCount()):
-        set_row(item.child(index), enabled)
+        set_row(item.child(index), enabled, unused)
 
 def laid_out(widget) -> bool:
     """shows if the widget's geometry is being controlled by a layout, and needs to be greyed out"""
@@ -41,12 +43,12 @@ def lock_unused_rows(core) -> None:
     if widget is None:
         return
     allowed = getattr(type(widget), "ALLOWED_PROPERTIES", None)
+    unused = widget.unused_rows() if hasattr(widget, "unused_rows") else set() #rows that it's own settings turn off
     for tree in editor.findChildren(QTreeWidget):
         for item in tree.findItems("*", Qt.MatchFlag.MatchWildcard | Qt.MatchFlag.MatchRecursive):
             name = item.text(0)
             if widget.metaObject().indexOfProperty(name) >= 0:
-                set_row(item, (allowed is None or name in allowed) and not (name == "geometry" and laid_out(widget)))
-
+                set_row(item, (allowed is None or name in allowed) and not (name == "geometry" and laid_out(widget)), unused)
 
 
 def filter_box(box) -> None:
@@ -111,6 +113,7 @@ def guard_screens(form_window) -> None:
 def install(core) -> None:
     """runs once, after designer's window exists"""
     global _installed
+    global _relock_timer
     if _installed:
         return
     _installed = True
@@ -121,10 +124,13 @@ def install(core) -> None:
         for edit in box.findChildren(QLineEdit):
             edit.textChanged.connect(lambda *args: hide_categories(box))
 
-    relock = lambda *args: QTimer.singleShot(0, lambda: lock_unused_rows(core))
+    _relock_timer = QTimer(core.propertyEditor())
+    _relock_timer.setSingleShot(True)
+    _relock_timer.setInterval(0)
+    _relock_timer.timeout.connect(lambda: lock_unused_rows(core))
     for tree in core.propertyEditor().findChildren(QTreeWidget):
-        tree.model().rowsInserted.connect(relock)
-        tree.model().dataChanged.connect(relock)
+        tree.model().rowsInserted.connect(lambda *args: _relock_timer.start())
+        tree.model().dataChanged.connect(lambda *args: _relock_timer.start())
 
     top_level = core.topLevel()
     if top_level is not None:
